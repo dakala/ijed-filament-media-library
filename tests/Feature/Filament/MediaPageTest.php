@@ -61,6 +61,16 @@ class MediaPageTest extends TestCase
             ->assertActionHidden('containFit');
     }
 
+    public function test_the_focal_point_is_picked_on_the_original_image_not_the_small_preview(): void
+    {
+        $asset = $this->storeAsset('christmas.jpg');
+
+        Livewire::test(EditAsset::class, ['record' => $asset->getRouteKey()])
+            ->assertSee('Focal point')
+            ->assertSee($asset->url(), false)
+            ->assertDontSee($asset->previewUrl(), false);
+    }
+
     public function test_files_can_be_filtered_by_orientation(): void
     {
         $landscape = $this->storeAsset('wide.jpg');

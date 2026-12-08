@@ -55,7 +55,7 @@ class AssetForm
                                 ->schema([
                                     FocalPointPicker::make('focal')
                                         ->hiddenLabel()
-                                        ->image(fn (?Asset $record): ?string => $record?->previewUrl()),
+                                        ->image(fn (?Asset $record): ?string => $record?->url()),
                                     Hidden::make('focal_x'),
                                     Hidden::make('focal_y'),
                                 ]),
