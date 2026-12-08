@@ -129,7 +129,7 @@
                         >
                             <span class="flex aspect-square w-full items-center justify-center bg-gray-100 dark:bg-white/5">
                                 <template x-if="item.preview">
-                                    <img :src="item.preview" :alt="item.name" loading="lazy" class="h-full w-full object-contain p-1" />
+                                    <img :src="item.preview" :alt="item.name" loading="lazy" class="h-full w-full object-cover" :style="`object-position: ${item.position}`" />
                                 </template>
                                 <template x-if="! item.preview">
                                     <span class="text-gray-400 dark:text-gray-500">

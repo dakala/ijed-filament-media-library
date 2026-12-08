@@ -32,7 +32,7 @@ class AssetsTable
         $grid = $livewire instanceof ListAssets && $livewire->isGrid();
 
         return $table
-            ->columns($grid ? static::gridColumns() : static::tableColumns())
+            ->columns($grid ? static::gridColumns($livewire->fit) : static::tableColumns())
             ->contentGrid($grid ? ['default' => 2, 'sm' => 3, 'md' => 4, 'xl' => 6] : null)
             ->paginated($grid ? [24, 48, 96] : [25, 50, 100])
             ->defaultPaginationPageOption($grid ? 48 : 25)
@@ -42,6 +42,13 @@ class AssetsTable
                 SelectFilter::make('type')
                     ->label('Media type')
                     ->options(AssetType::options()),
+                SelectFilter::make('orientation')
+                    ->options([
+                        'landscape' => 'Landscape',
+                        'portrait' => 'Portrait',
+                        'square' => 'Square',
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => $query->ofOrientation($data['value'] ?? null)),
                 SelectFilter::make('tag')
                     ->label('Tag')
                     ->options(fn (): array => MediaLibrary::assetModel()::tagOptions())
@@ -148,7 +155,7 @@ class AssetsTable
     }
 
     /** @return array<int, mixed> */
-    protected static function gridColumns(): array
+    protected static function gridColumns(string $fit = 'cover'): array
     {
         // Stack aligns its columns to the start, which shrinks each column to
         // its content: give every column the full card width instead.
@@ -158,7 +165,7 @@ class AssetsTable
             Stack::make([
                 ViewColumn::make('preview')
                     ->view('filament-media-library::tables.preview')
-                    ->viewData(['size' => 'large'])
+                    ->viewData(['size' => 'large', 'fit' => $fit])
                     ->extraAttributes($fullWidth),
                 TextColumn::make('name')
                     ->searchable(['name', 'alt', 'caption'])
@@ -169,7 +176,7 @@ class AssetsTable
                     ->tooltip(fn (Asset $record): string => $record->name),
                 TextColumn::make('meta')
                     ->state(fn (Asset $record): string => collect([
-                        $record->type->label(),
+                        $record->orientation() ? ucfirst($record->orientation()) : $record->type->label(),
                         $record->humanSize(),
                         $record->attachments_count ? 'Used in '.$record->attachments_count : 'Not used',
                     ])->implode(' · '))

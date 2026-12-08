@@ -37,6 +37,47 @@ class MediaPageTest extends TestCase
             ->assertCanSeeTableRecords([$asset]);
     }
 
+    public function test_grid_tiles_are_filled_around_the_focal_point_or_shown_whole(): void
+    {
+        $asset = $this->storeAsset('team.jpg');
+        $asset->update(['focal_x' => 20.0, 'focal_y' => 75.0]);
+
+        Livewire::test(ListAssets::class)
+            ->assertSee('object-cover', false)
+            ->assertSee('object-position: 20% 75%', false)
+            ->assertSee('1200 × 800')
+            ->assertSee('Landscape')
+            ->assertActionVisible('containFit');
+
+        Livewire::withQueryParams(['fit' => 'contain'])
+            ->test(ListAssets::class)
+            ->assertSet('fit', 'contain')
+            ->assertSee('object-contain', false)
+            ->assertDontSee('object-position: 20% 75%', false);
+
+        Livewire::withQueryParams(['fit' => 'bogus', 'view' => 'table'])
+            ->test(ListAssets::class)
+            ->assertSet('fit', 'cover')
+            ->assertActionHidden('containFit');
+    }
+
+    public function test_files_can_be_filtered_by_orientation(): void
+    {
+        $landscape = $this->storeAsset('wide.jpg');
+        $portrait = app(AssetUploader::class)->store(UploadedFile::fake()->image('tall.jpg', 600, 900));
+        $square = app(AssetUploader::class)->store(UploadedFile::fake()->image('square.jpg', 800, 780));
+        $document = app(AssetUploader::class)->store(UploadedFile::fake()->create('minutes.pdf', 20, 'application/pdf'));
+
+        $this->assertSame(['landscape', 'portrait', 'square', null], [$landscape->orientation(), $portrait->orientation(), $square->orientation(), $document->orientation()]);
+
+        foreach (['landscape' => $landscape, 'portrait' => $portrait, 'square' => $square] as $orientation => $asset) {
+            Livewire::test(ListAssets::class)
+                ->filterTable('orientation', $orientation)
+                ->assertCanSeeTableRecords([$asset])
+                ->assertCanNotSeeTableRecords(collect([$landscape, $portrait, $square, $document])->reject(fn (Asset $other) => $other->is($asset))->all());
+        }
+    }
+
     public function test_files_uploaded_on_the_media_page_join_the_library_with_their_tags(): void
     {
         Livewire::test(ListAssets::class)

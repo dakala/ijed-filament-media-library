@@ -24,10 +24,18 @@ class ListAssets extends ListRecords
     #[Url(as: 'view')]
     public string $display = 'grid';
 
+    /** Grid tiles: "cover" fills each tile, cropped around the focal point; "contain" shows the whole image. */
+    #[Url(as: 'fit')]
+    public string $fit = 'cover';
+
     public function mount(): void
     {
         if (! in_array($this->display, ['grid', 'table'], true)) {
             $this->display = 'grid';
+        }
+
+        if (! in_array($this->fit, ['cover', 'contain'], true)) {
+            $this->fit = 'cover';
         }
 
         parent::mount();
@@ -47,7 +55,20 @@ class ListAssets extends ListRecords
             ->icon($icon)
             ->color($current ? 'primary' : 'gray')
             ->extraAttributes($current ? ['aria-current' => 'page'] : [])
-            ->url(static::getResource()::getUrl('index', ['view' => $layout]));
+            ->url(static::getResource()::getUrl('index', ['view' => $layout, 'fit' => $this->fit]));
+    }
+
+    private function fitAction(string $fit, string $label, Heroicon $icon): Action
+    {
+        $current = $fit === $this->fit;
+
+        return Action::make("{$fit}Fit")
+            ->label($label)
+            ->icon($icon)
+            ->color($current ? 'primary' : 'gray')
+            ->tooltip($fit === 'cover' ? 'Fill each tile, cropped around the focal point' : 'Show each image whole')
+            ->extraAttributes($current ? ['aria-current' => 'true'] : [])
+            ->url(static::getResource()::getUrl('index', ['view' => 'grid', 'fit' => $fit]));
     }
 
     protected function getHeaderActions(): array
@@ -58,6 +79,11 @@ class ListAssets extends ListRecords
                 $this->layoutAction('grid', 'Grid', Heroicon::OutlinedSquares2x2),
                 $this->layoutAction('table', 'Table', Heroicon::OutlinedTableCells),
             ])->buttonGroup(),
+
+            ActionGroup::make([
+                $this->fitAction('cover', 'Fill', Heroicon::OutlinedArrowsPointingOut),
+                $this->fitAction('contain', 'Whole', Heroicon::OutlinedArrowsPointingIn),
+            ])->buttonGroup()->visible($this->isGrid()),
 
             Action::make('upload')
                 ->label('Upload media')
