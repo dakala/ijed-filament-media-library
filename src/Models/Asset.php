@@ -264,6 +264,45 @@ class Asset extends Model implements HasMedia
         );
     }
 
+    /** Within this ratio of each other, width and height count as square. */
+    public const SQUARE_TOLERANCE = 1.05;
+
+    /** "landscape", "portrait" or "square"; null when the size is unknown. */
+    public function orientation(): ?string
+    {
+        if (! $this->width || ! $this->height) {
+            return null;
+        }
+
+        return match (true) {
+            $this->width > $this->height * self::SQUARE_TOLERANCE => 'landscape',
+            $this->height > $this->width * self::SQUARE_TOLERANCE => 'portrait',
+            default => 'square',
+        };
+    }
+
+    /** CSS object-position that keeps the focal point in view when a preview is cropped to fit. */
+    public function objectPosition(): string
+    {
+        [$x, $y] = $this->focalPercent() ?? [50, 50];
+
+        return "{$x}% {$y}%";
+    }
+
+    public function scopeOfOrientation(Builder $query, ?string $orientation): Builder
+    {
+        $tolerance = self::SQUARE_TOLERANCE;
+
+        return match ($orientation) {
+            'landscape' => $query->whereRaw('width > height * ?', [$tolerance]),
+            'portrait' => $query->whereRaw('height > width * ?', [$tolerance]),
+            'square' => $query->whereNotNull('width')->whereNotNull('height')
+                ->whereRaw('width <= height * ?', [$tolerance])
+                ->whereRaw('height <= width * ?', [$tolerance]),
+            default => $query,
+        };
+    }
+
     public function previewUrl(): ?string
     {
         $media = $this->file();

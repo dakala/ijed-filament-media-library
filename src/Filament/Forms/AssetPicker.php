@@ -113,6 +113,7 @@ class AssetPicker extends Field
             'type' => $asset->type->value,
             'typeLabel' => $asset->type->label(),
             'preview' => $asset->previewUrl(),
+            'position' => $asset->objectPosition(),
             'meta' => collect([
                 $asset->width && $asset->height ? "{$asset->width}×{$asset->height}" : null,
                 $asset->humanSize(),

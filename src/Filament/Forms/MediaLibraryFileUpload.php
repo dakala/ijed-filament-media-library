@@ -131,7 +131,7 @@ class MediaLibraryFileUpload extends SpatieMediaLibraryFileUpload
                         ->schema([
                             FocalPointPicker::make('focal')
                                 ->hiddenLabel()
-                                ->image($asset->previewUrl())
+                                ->image($asset->url())
                                 ->defaultPoint($libraryPoint)
                                 ->resetLabel($libraryPoint ? 'Use the library focal point' : 'Reset to centre'),
                             Hidden::make('focal_x'),

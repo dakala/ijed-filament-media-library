@@ -17,6 +17,7 @@
         class="flex flex-col gap-3"
     >
         <div class="relative cursor-crosshair overflow-hidden rounded-lg ring-1 ring-gray-950/10 dark:ring-white/10" x-on:click="set($event)">
+            {{-- The original, not the small preview: this is shown at the full form width. --}}
             <img src="{{ $getImageUrl() }}" alt="" class="block w-full select-none" draggable="false" />
             <span
                 class="pointer-events-none absolute size-6 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-[0_0_0_2px_rgba(0,0,0,0.45)]"
