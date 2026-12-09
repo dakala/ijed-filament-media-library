@@ -90,6 +90,8 @@ use Ijed\FilamentMediaLibrary\Filament\Tables\MediaLibraryImageColumn;   // was 
 MediaLibraryFileUpload::make('featured_image')->collection('featured_image')->image();
 ```
 
+Files added in code (`$post->addMedia($path)->toMediaCollection('featured_image')`, in seeders or importers) become library assets too. A file identical to one already in the model's library reuses that asset instead of storing a copy (`deduplicate_uploads`).
+
 The picker offers the asset types the field accepts (`->image()` shows images only).
 `->chooseFromLibrary(false)` hides it.
 

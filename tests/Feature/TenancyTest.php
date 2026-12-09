@@ -38,6 +38,18 @@ class TenancyTest extends TestCase
         $article->attachLibraryAsset($foreign, 'featured_image');
     }
 
+    public function test_a_new_identical_file_reuses_an_asset_only_within_its_team(): void
+    {
+        $image = $this->image();
+        $bytes = file_get_contents($image->getRealPath());
+
+        foreach ([1, 1, 2] as $team) {
+            $this->article(['team_id' => $team])->addMediaFromString($bytes)->usingFileName('photo.jpg')->toMediaCollection('featured_image');
+        }
+
+        $this->assertEqualsCanonicalizing([1, 2], TeamAsset::query()->pluck('team_id')->all());
+    }
+
     public function test_identical_files_are_only_merged_within_a_team(): void
     {
         $image = $this->image();
