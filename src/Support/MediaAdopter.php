@@ -57,16 +57,27 @@ class MediaAdopter
     /**
      * Adopt media that has just been stored but has no conversions yet (Spatie's
      * MediaHasBeenAddedEvent). The in-memory media is re-pointed so the
-     * conversions Spatie generates next are the library's.
+     * conversions Spatie generates next are the library's. A file identical to
+     * one already in the consumer's library reuses that asset (unless
+     * deduplicate_uploads is off), as uploads and adopt do.
      */
     public function adoptNew(Media $media): Asset
     {
         /** @var Model&InteractsWithMediaLibrary $consumer */
         $consumer = $media->model;
         $collection = $media->collection_name;
+        $checksum = $this->checksum($media);
 
-        return DB::transaction(function () use ($media, $consumer, $collection): Asset {
-            $asset = $this->createAssetFor($media, $consumer, $collection);
+        if ($checksum && config('filament-media-library.deduplicate_uploads', true)) {
+            $existing = $this->findDuplicate($consumer, $checksum);
+
+            if ($existing && ($file = $existing->file())) {
+                return $this->reuse($media, $existing, $file, $consumer, $collection);
+            }
+        }
+
+        return DB::transaction(function () use ($media, $consumer, $collection, $checksum): Asset {
+            $asset = $this->createAssetFor($media, $consumer, $collection, $checksum);
 
             // Only the original exists yet: conversions and responsive images follow.
             $before = $this->paths($media);
@@ -77,6 +88,31 @@ class MediaAdopter
 
             return $asset;
         });
+    }
+
+    /**
+     * The file just added is identical to one already in the consumer's
+     * library: attach that asset and drop the new copy. Spatie carries on with
+     * the media it added (conversions, responsive images), so the in-memory
+     * media becomes the existing asset's file; its conversions are made again,
+     * which costs time but stores nothing twice.
+     */
+    protected function reuse(Media $media, Asset $existing, Media $file, Model $consumer, string $collection): Asset
+    {
+        /** @var Model&InteractsWithMediaLibrary $consumer */
+        $order = $this->orderFor($consumer, $collection, $media);
+
+        // Removes the new row and the copy's files (they sit under its own id).
+        $media->delete();
+
+        $media->setRawAttributes($file->getAttributes(), true);
+        $media->exists = true;
+        $media->wasRecentlyCreated = false;
+        $media->setRelation('model', $existing);
+
+        $consumer->attachLibraryAsset($existing, $collection, $order);
+
+        return $existing;
     }
 
     /**

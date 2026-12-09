@@ -36,6 +36,46 @@ class LibraryAssetsTest extends TestCase
         Storage::disk('public')->assertExists($media->getPathRelativeToRoot('thumb'));
     }
 
+    public function test_adding_a_file_already_in_the_library_reuses_its_asset(): void
+    {
+        $image = $this->image();
+        $bytes = file_get_contents($image->getRealPath());
+        $first = $this->article();
+        $second = $this->article();
+        $third = $this->article();
+
+        $first->addMediaFromString($bytes)->usingFileName('logo.jpg')->toMediaCollection('featured_image');
+        $added = $second->addMediaFromString($bytes)->usingFileName('logo-copy.jpg')->toMediaCollection('gallery');
+        $third->addMedia($this->image('other.jpg', 800))->toMediaCollection('featured_image');
+
+        $this->assertSame(2, Asset::query()->count());
+        $this->assertSame(2, Media::query()->count(), 'The identical copy is not kept');
+
+        $shared = $first->fresh()->getFirstMedia('featured_image');
+        $this->assertSame($shared->id, $second->fresh()->getFirstMedia('gallery')->id);
+        $this->assertSame($shared->id, $added->id, 'The caller gets the file it now uses');
+        $this->assertNotSame($shared->id, $third->fresh()->getFirstMedia('featured_image')->id);
+        $this->assertSame([], preg_grep('/logo-copy/', Storage::disk('public')->allFiles()), 'The copy\'s files are gone');
+
+        foreach ([[$first, 'featured_image'], [$second, 'gallery']] as [$article, $collection]) {
+            $media = $article->fresh()->getFirstMedia($collection);
+            Storage::disk('public')->assertExists($media->getPathRelativeToRoot());
+            Storage::disk('public')->assertExists($media->getPathRelativeToRoot('thumb'));
+        }
+    }
+
+    public function test_without_deduplication_an_identical_file_becomes_its_own_asset(): void
+    {
+        config(['filament-media-library.deduplicate_uploads' => false]);
+        $image = $this->image();
+        $bytes = file_get_contents($image->getRealPath());
+
+        $this->article()->addMediaFromString($bytes)->usingFileName('a.jpg')->toMediaCollection('featured_image');
+        $this->article()->addMediaFromString($bytes)->usingFileName('b.jpg')->toMediaCollection('featured_image');
+
+        $this->assertSame(2, Asset::query()->count());
+    }
+
     public function test_collections_outside_the_library_stay_owned_by_the_model(): void
     {
         $article = $this->article();

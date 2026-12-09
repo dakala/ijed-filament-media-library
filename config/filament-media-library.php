@@ -36,8 +36,9 @@ return [
 
     /*
      * When a file identical to an existing asset (same checksum, same scope) is
-     * uploaded through a library field, attach the existing asset instead of
-     * storing a duplicate.
+     * uploaded through a library field or added to a library collection in code
+     * (addMedia() in seeders and importers), attach the existing asset instead
+     * of storing a duplicate.
      */
     'deduplicate_uploads' => true,
 

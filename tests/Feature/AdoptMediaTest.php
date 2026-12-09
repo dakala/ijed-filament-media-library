@@ -76,7 +76,7 @@ class AdoptMediaTest extends TestCase
     {
         $article = $this->article(['title' => 'Under 9s win the cup']);
         $article->addMedia($this->image('5f2b8c9d0e1a4b3c2d1e0f9a8b7c6d5e.jpg'))->toMediaCollection('featured_image');
-        $article->addMedia($this->image('Cup final huddle.jpg'))->toMediaCollection('gallery');
+        $article->addMedia($this->image('Cup final huddle.jpg', 900))->toMediaCollection('gallery');
 
         $this->assertEqualsCanonicalizing(['Under 9s win the cup', 'Cup final huddle'], Asset::query()->pluck('name')->all());
     }
